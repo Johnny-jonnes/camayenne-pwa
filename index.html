@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#e94560">
+    <meta name="description" content="Orientation et localisation dans le quartier Camayenne, Dixinn, Conakry - Guinée">
+    <meta name="author" content="Camayenne PWA">
+    
+    <!-- SEO -->
+    <meta name="keywords" content="Camayenne, Dixinn, Conakry, Guinée, localisation, GPS, orientation, adresse">
+    <meta name="robots" content="index, follow">
+    
+    <!-- Open Graph -->
+    <meta property="og:title" content="Camayenne - Où es-tu ?">
+    <meta property="og:description" content="Trouve ta position et partage-la facilement à Camayenne">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="fr_FR">
+    
+    <!-- PWA -->
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Camayenne">
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/icon-96.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="assets/icons/icon-72.png">
+    
+    <!-- Préchargement des ressources critiques -->
+    <link rel="preconnect" href="https://unpkg.com">
+    <link rel="preconnect" href="https://tile.openstreetmap.org">
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" 
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" 
+          crossorigin="anonymous">
+    
+    <!-- Styles de l'application -->
+    <link rel="stylesheet" href="css/style.css">
+    
+    <title>Camayenne - Où es-tu ?</title>
+</head>
+<body>
+    
+    <!-- ============================================
+         ÉCRAN DE CHARGEMENT (SPLASH SCREEN)
+         ============================================ -->
+    <div id="splash-screen" class="splash">
+        <div class="splash-content">
+            <div class="splash-icon">📍</div>
+            <h1 class="splash-title">Camayenne</h1>
+            <p class="splash-subtitle">Dixinn, Conakry</p>
+            <div class="loader"></div>
+            <p class="splash-loading">Chargement...</p>
+        </div>
+    </div>
+
+    <!-- ============================================
+         APPLICATION PRINCIPALE
+         ============================================ -->
+    <div id="app" class="app hidden">
+        
+        <!-- Header -->
+        <header class="header">
+            <div class="header-brand">
+                <span class="header-icon">📍</span>
+                <h1 class="header-title">Camayenne</h1>
+            </div>
+            <div class="header-status">
+                <span id="connection-status" class="status-dot online" title="En ligne"></span>
+            </div>
+        </header>
+
+        <!-- Navigation par onglets -->
+        <nav class="nav-tabs" role="tablist">
+            <button class="nav-tab active" data-view="accueil" role="tab" aria-selected="true">
+                <span class="nav-icon">🏠</span>
+                <span class="nav-label">Position</span>
+            </button>
+            <button class="nav-tab" data-view="carte" role="tab" aria-selected="false">
+                <span class="nav-icon">🗺️</span>
+                <span class="nav-label">Carte</span>
+            </button>
+            <button class="nav-tab" data-view="lieux" role="tab" aria-selected="false">
+                <span class="nav-icon">📍</span>
+                <span class="nav-label">Lieux</span>
+            </button>
+            <button class="nav-tab" data-view="alertes" role="tab" aria-selected="false">
+                <span class="nav-icon">⚠️</span>
+                <span class="nav-label">Alertes</span>
+                <span id="alerts-badge" class="nav-badge hidden">0</span>
+            </button>
+        </nav>
+
+        <!-- Contenu principal -->
+        <main class="main-content">
+            
+            <!-- ========================================
+                 VUE ACCUEIL - POSITION UTILISATEUR
+                 ======================================== -->
+            <section id="view-accueil" class="view active" role="tabpanel">
+                
+                <!-- Carte de position -->
+                <div class="position-card">
+                    <div class="position-header">
+                        <span class="position-icon">📍</span>
+                        <h2>Ta position</h2>
+                    </div>
+                    
+                    <!-- État de chargement -->
+                    <div id="position-status" class="position-status">
+                        <div class="loader"></div>
+                        <p class="position-loading">Recherche de ta position...</p>
+                        <p class="position-hint">Assure-toi que le GPS est activé</p>
+                    </div>
+                    
+                    <!-- Adresse trouvée -->
+                    <div id="position-address" class="position-address hidden">
+                        <p id="address-text" class="address-text"></p>
+                        <p id="address-coords" class="address-coords"></p>
+                        <p id="address-accuracy" class="address-accuracy"></p>
+                    </div>
+                    
+                    <!-- Boutons d'action -->
+                    <div class="position-actions">
+                        <button id="btn-share" class="btn btn-primary" disabled>
+                            <span class="btn-icon">📤</span>
+                            <span class="btn-text">Partager</span>
+                        </button>
+                        <button id="btn-show-map" class="btn btn-secondary" disabled>
+                            <span class="btn-icon">🗺️</span>
+                            <span class="btn-text">Voir carte</span>
+                        </button>
+                    </div>
+                    
+                    <!-- Bouton actualiser -->
+                    <button id="btn-refresh" class="btn btn-outline btn-block">
+                        <span class="btn-icon">🔄</span>
+                        <span class="btn-text">Actualiser ma position</span>
+                    </button>
+                </div>
+
+                <!-- Alertes rapides -->
+                <div id="quick-alerts" class="quick-alerts hidden">
+                    <div class="quick-alerts-header">
+                        <span class="quick-alerts-icon">⚠️</span>
+                        <h3>Alertes actives</h3>
+                    </div>
+                    <div id="alerts-preview" class="alerts-preview"></div>
+                    <button class="btn btn-text btn-small" onclick="App.changerVue('alertes')">
+                        Voir toutes les alertes →
+                    </button>
+                </div>
+
+                <!-- Accès rapide aux lieux -->
+                <div class="quick-places">
+                    <h3 class="section-title">Accès rapide</h3>
+                    <div class="quick-places-grid">
+                        <button class="quick-place-btn" data-category="sante">
+                            <span class="place-icon">🏥</span>
+                            <span class="place-label">Santé</span>
+                        </button>
+                        <button class="quick-place-btn" data-category="securite">
+                            <span class="place-icon">🚔</span>
+                            <span class="place-label">Sécurité</span>
+                        </button>
+                        <button class="quick-place-btn" data-category="administration">
+                            <span class="place-icon">🏛️</span>
+                            <span class="place-label">Admin</span>
+                        </button>
+                        <button class="quick-place-btn" data-category="transport">
+                            <span class="place-icon">🚌</span>
+                            <span class="place-label">Transport</span>
+                        </button>
+                        <button class="quick-place-btn" data-category="loisirs">
+                            <span class="place-icon">🎭</span>
+                            <span class="place-label">Loisirs</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Info quartier -->
+                <div class="info-card">
+                    <div class="info-card-icon">ℹ️</div>
+                    <div class="info-card-content">
+                        <p><strong>Camayenne</strong> est un quartier de la commune de <strong>Dixinn</strong> à Conakry.</p>
+                        <p class="info-card-small">Cette application t'aide à te localiser et à partager ta position.</p>
+                    </div>
+                </div>
+                
+            </section>
+
+            <!-- ========================================
+                 VUE CARTE
+                 ======================================== -->
+            <section id="view-carte" class="view" role="tabpanel">
+                
+                <!-- Conteneur de la carte -->
+                <div id="map-container" class="map-container">
+                    <div id="map" class="map"></div>
+                    
+                    <!-- Bouton recentrer -->
+                    <button id="btn-recenter" class="map-btn-recenter" title="Recentrer sur ma position">
+                        <span>📍</span>
+                    </button>
+                </div>
+                
+                <!-- Légende -->
+                <div class="map-legend">
+                    <div class="legend-item">
+                        <span class="legend-dot legend-dot-user"></span>
+                        <span>Toi</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-dot legend-dot-repere"></span>
+                        <span>Repères</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-line"></span>
+                        <span>Zone Camayenne</span>
+                    </div>
+                </div>
+                
+            </section>
+
+            <!-- ========================================
+                 VUE LIEUX ESSENTIELS
+                 ======================================== -->
+            <section id="view-lieux" class="view" role="tabpanel">
+                
+                <!-- Filtres par catégorie -->
+                <div class="places-filter-container">
+                    <div class="places-filter">
+                        <button class="filter-btn active" data-filter="all">
+                            <span>📋</span> Tous
+                        </button>
+                        <button class="filter-btn" data-filter="sante">
+                            <span>🏥</span> Santé
+                        </button>
+                        <button class="filter-btn" data-filter="securite">
+                            <span>🚔</span> Sécurité
+                        </button>
+                        <button class="filter-btn" data-filter="administration">
+                            <span>🏛️</span> Admin
+                        </button>
+                        <button class="filter-btn" data-filter="transport">
+                            <span>🚌</span> Transport
+                        </button>
+                        <button class="filter-btn" data-filter="loisirs">
+                            <span>🎭</span> Loisirs
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Liste des lieux -->
+                <div id="places-list" class="places-list">
+                    <!-- Généré dynamiquement par places.js -->
+                </div>
+                
+                <!-- Message si aucun lieu -->
+                <div id="no-places" class="no-content hidden">
+                    <span class="no-content-icon">🔍</span>
+                    <p>Aucun lieu trouvé dans cette catégorie</p>
+                </div>
+                
+            </section>
+
+            <!-- ========================================
+                 VUE ALERTES
+                 ======================================== -->
+            <section id="view-alertes" class="view" role="tabpanel">
+                
+                <!-- En-tête alertes -->
+                <div class="alerts-header">
+                    <h2>⚠️ Alertes locales</h2>
+                    <p class="alerts-subtitle">Informations en temps réel sur Camayenne</p>
+                </div>
+                
+                <!-- Liste des alertes -->
+                <div id="alerts-list" class="alerts-list">
+                    <!-- Généré dynamiquement par alerts.js -->
+                </div>
+                
+                <!-- Message si aucune alerte -->
+                <div id="no-alerts" class="no-content hidden">
+                    <span class="no-content-icon">✅</span>
+                    <p>Aucune alerte active</p>
+                    <p class="no-content-small">Tout va bien à Camayenne !</p>
+                </div>
+                
+            </section>
+            
+        </main>
+
+        <!-- Bannière hors connexion -->
+        <div id="offline-banner" class="offline-banner hidden">
+            <span class="offline-icon">📡</span>
+            <span class="offline-text">Mode hors connexion - Données limitées</span>
+        </div>
+        
+    </div>
+
+    <!-- ============================================
+         MODAL DE PARTAGE
+         ============================================ -->
+    <div id="share-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+        <div class="modal-backdrop"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="share-modal-title">📤 Partager ta position</h3>
+                <button id="close-modal" class="modal-close" aria-label="Fermer">
+                    <span>✕</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="share-preview">
+                    <p id="share-text" class="share-text"></p>
+                </div>
+                <div class="share-options">
+                    <button id="share-whatsapp" class="share-btn share-btn-whatsapp">
+                        <span class="share-btn-icon">💬</span>
+                        <span class="share-btn-text">WhatsApp</span>
+                    </button>
+                    <button id="share-copy" class="share-btn share-btn-copy">
+                        <span class="share-btn-icon">📋</span>
+                        <span class="share-btn-text">Copier</span>
+                    </button>
+                    <button id="share-native" class="share-btn share-btn-native">
+                        <span class="share-btn-icon">📤</span>
+                        <span class="share-btn-text">Partager...</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================
+         ÉCRAN HORS ZONE
+         ============================================ -->
+    <div id="out-of-zone" class="out-of-zone hidden">
+        <div class="out-of-zone-content">
+            <span class="out-of-zone-icon">🚫</span>
+            <h2>Tu n'es pas à Camayenne</h2>
+            <p>Cette application fonctionne uniquement dans le quartier <strong>Camayenne</strong>, commune de Dixinn, Conakry.</p>
+            <div class="out-of-zone-actions">
+                <button id="btn-retry-location" class="btn btn-primary">
+                    <span class="btn-icon">🔄</span>
+                    <span class="btn-text">Réessayer</span>
+                </button>
+            </div>
+            <p class="out-of-zone-hint">Assure-toi d'être à Camayenne et que ton GPS est activé.</p>
+        </div>
+    </div>
+
+    <!-- ============================================
+         ÉCRAN ERREUR GPS
+         ============================================ -->
+    <div id="gps-error" class="gps-error hidden">
+        <div class="gps-error-content">
+            <span class="gps-error-icon">📍</span>
+            <h2>Position introuvable</h2>
+            <p id="gps-error-message">Impossible d'obtenir ta position.</p>
+            <div class="gps-error-tips">
+                <p><strong>Conseils :</strong></p>
+                <ul>
+                    <li>Active le GPS / Services de localisation</li>
+                    <li>Autorise l'accès à la position pour ce site</li>
+                    <li>Va en extérieur pour un meilleur signal</li>
+                </ul>
+            </div>
+            <button id="btn-retry-gps" class="btn btn-primary">
+                <span class="btn-icon">🔄</span>
+                <span class="btn-text">Réessayer</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ============================================
+         TOAST NOTIFICATIONS
+         ============================================ -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- ============================================
+         SCRIPTS
+         ============================================ -->
+    
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" 
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" 
+            crossorigin="anonymous"></script>
+    
+    <!-- Scripts de l'application (ordre important) -->
+    <script src="js/data.js"></script>
+    <script src="js/geo.js"></script>
+    <script src="js/map.js"></script>
+    <script src="js/places.js"></script>
+    <script src="js/alerts.js"></script>
+    <script src="js/share.js"></script>
+    <script src="js/app.js"></script>
+    
+</body>
+</html>

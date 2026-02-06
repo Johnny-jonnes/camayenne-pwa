@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <!-- Fond -->
+  <rect width="512" height="512" rx="96" fill="#1a1a2e"/>
+  
+  <!-- Cercle extérieur -->
+  <circle cx="256" cy="240" r="140" fill="none" stroke="#e94560" stroke-width="12" opacity="0.3"/>
+  
+  <!-- Cercle intérieur -->
+  <circle cx="256" cy="240" r="90" fill="none" stroke="#e94560" stroke-width="8" opacity="0.5"/>
+  
+  <!-- Pin de localisation -->
+  <path d="M256 120 
+           C200 120 160 165 160 220 
+           C160 290 256 380 256 380 
+           C256 380 352 290 352 220 
+           C352 165 312 120 256 120 Z" 
+        fill="#e94560"/>
+  
+  <!-- Point central du pin -->
+  <circle cx="256" cy="210" r="35" fill="#1a1a2e"/>
+  <circle cx="256" cy="210" r="20" fill="#ffffff"/>
+  
+  <!-- Texte CAMAYENNE -->
+  <text x="256" y="460" 
+        font-family="Arial, sans-serif" 
+        font-size="48" 
+        font-weight="bold" 
+        fill="#ffffff" 
+        text-anchor="middle">
+    CAMAYENNE
+  </text>
+</svg>
